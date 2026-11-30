@@ -4,21 +4,21 @@ FROM friendsofredaxo/demo:base
 COPY php.ini /usr/local/etc/php/
 COPY apache.conf /etc/apache2/sites-available/000-default.conf
 COPY msmtprc /etc/msmtprc
-COPY .mailrc ~/.mailrc
 
-# generate SSL cert for testing purposes
-RUN openssl req -x509 -nodes -days 365 -newkey rsa:2048 -keyout /etc/ssl/private/ssl-cert-snakeoil.key -out /etc/ssl/certs/ssl-cert-snakeoil.pem -subj "/CN=localhost"
+# generate SSL cert for testing purposes (self-signed, valid for localhost, 10 years)
+RUN openssl req -x509 -nodes -days 3650 -newkey rsa:2048 \
+        -keyout /etc/ssl/private/ssl-cert-snakeoil.key -out /etc/ssl/certs/ssl-cert-snakeoil.pem \
+        -subj "/CN=localhost" \
+        -addext "subjectAltName=DNS:localhost,IP:127.0.0.1" \
+        -addext "basicConstraints=critical,CA:FALSE"
 
 # enable apache modules
+# (the SSL vhost is defined in apache.conf, so the stock `default-ssl` site is not needed)
 RUN a2enmod expires headers rewrite ssl
-RUN a2ensite default-ssl
 
-# use noninteractive frontend to install extionsions
-# http://manpages.org/debconf/
-ENV DEBIAN_FRONTEND noninteractive
-
-# install extensions
-RUN apt-get update -q && apt-get install -qy \
+# install msmtp (use noninteractive frontend only for this step)
+# https://manpages.org/debconf/
+RUN apt-get update -q && DEBIAN_FRONTEND=noninteractive apt-get install -qy \
        msmtp \
        msmtp-mta \
     && apt-get clean && rm -rf /var/lib/apt/lists/*

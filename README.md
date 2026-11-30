@@ -3,7 +3,7 @@
 **Anleitung für eine flexible Entwicklungsumgebung für REDAXO auf Basis von Docker:**
 
 - **REDAXO** mit **Demo-Website**
-- **Apache** (Optional: NGINX)
+- **Apache**
 - **MySQL** (Optional: MariaDB)
 - **SSL** zum lokalen Testen
 - **ImageMagick** als Bildgenerator
@@ -49,7 +49,6 @@
 - [Konfiguration anpassen](#konfiguration)
 	- [PHP-Konfiguration anpassen](#konfiguration-php)
 	- [Apache-Konfiguration anpassen](#konfiguration-apache)
-	- [NGINX statt Apache nutzen](#konfiguration-nginx)
 	- [MariaDB statt MySQL nutzen](#konfiguration-mariadb)
 	- [Nicht benötigte Dienste deaktivieren](#konfiguration-dienste-deaktivieren)
 - [Dokumentation und ergänzende Links](#doku-und-links)
@@ -70,7 +69,7 @@ Ein weiterer Docker-Container enthält die **Datenbank**. Auch deren Inhalte wer
 
 Je nach Bedarf kommen weitere Container hinzu, die *jeweils eine Aufgabe* (Das Konzept von »[Microservices](https://de.wikipedia.org/wiki/Microservices)«) übernehmen. PhpMyAdmin etwa, mit dem du deine Datenbank verwalten kannst. Oder Mailpit, das alle E-Mails abfängt, die deine REDAXO-Installation versendet, und diese in einer Weboberfläche anzeigt.
 
-Alle Container eines Projekts sind miteinander vernetzt, und du kannst beliebige weitere hinzufügen oder die bestehenden anpassen — zum Beispiel auch, um NGINX statt Apache zu verwenden oder MariaDB statt MySQL.
+Alle Container eines Projekts sind miteinander vernetzt, und du kannst beliebige weitere hinzufügen oder die bestehenden anpassen — zum Beispiel auch, um MariaDB statt MySQL zu verwenden.
 
 Deine Projektdaten bleiben dauerhaft auf deinem Computer erhalten und können wie gewohnt mittels Git versioniert werden, um die Arbeit im Team zu ermöglichen.
 
@@ -108,7 +107,7 @@ Tipp: Es bietet sich an, einen gemeinsamen »Projektordner« anzulegen, in dem d
 <a name="installation-2"></a>
 ### Schritt 2: Richte Docker auf deinem System ein
 
-Lade [Docker Desktop](https://www.docker.com/products/docker-desktop) runter, wenn du Windows oder Mac benutzt. Linux-Nutzer finden weitere Informationen zur [Installation unter Linux](https://docs.docker.com/desktop/install/linux-install/).
+Lade [Docker Desktop](https://www.docker.com/products/docker-desktop/) runter, wenn du Windows oder Mac benutzt. Linux-Nutzer finden weitere Informationen zur [Installation unter Linux](https://docs.docker.com/desktop/setup/install/linux/).
 
 Nach der Installation startest du das Programm. An den Einstellungen muss normalerweise nichts geändert werden, allerdings musst du den Projektordner für Docker freigeben (Preferences > Resources > **File Sharing**).
 
@@ -121,7 +120,7 @@ Docker bedienst du am besten auf der **Kommandozeile**. Zwar kannst du auch im g
 
 Und dort startest du deine Container! 🚀
 
-	$ docker-compose up -d
+	$ docker compose up -d
 
 
 &nbsp;
@@ -130,7 +129,7 @@ Und dort startest du deine Container! 🚀
 <a name="images-und-container"></a>
 ## Images und Container
 
-Was nun passiert, nachdem du `docker-compose up -d` aufgerufen hast:
+Was nun passiert, nachdem du `docker compose up -d` aufgerufen hast:
 
 <a name="images-und-container-1"></a>
 ### 1. Pull
@@ -167,6 +166,7 @@ In Zeile 1 wird also mittels `FROM` das Image mit der Demo-Website als Basis ang
 * Es werden verschiedene **Konfigurationsdateien** kopiert, etwa für PHP oder Apache
 * Es wird ein **SSL-Testzertifikat** angelegt
 * Es werden weitere **Apache-Module** aktiviert
+* Es wird **msmtp** installiert, damit E-Mails, die PHP versendet, bei Mailpit landen
 * Es wird **Blackfire** aktiviert (Ein Dienst zur Performance-Analyse)
 * Am Ende wird der **Apache**-Webserver gestartet 
 
@@ -191,7 +191,7 @@ Es starten nun also folgende Container:
 4. Ein Container mit **phpMyAdmin**
 5. Ein Container mit **Apache-Webserver, PHP und REDAXO samt Demo-Website und unseren Anpassungen** 🤹
 
-Weiterhin wird ein **gemeinsames Netzwerk** für diese Container eingerichtet (Zeile 1 im Screenshot oben). Das passiert automatisch, weil wir [docker-compose](https://docs.docker.com/compose/) zur *Orchestrierung* 🎻 mehrerer Container verwenden. Würden wir unserer Container einzeln verwalten mittels [docker](https://docs.docker.com/engine/reference/commandline/cli/), müssten wir auch das *Network* manuell anlegen.
+Weiterhin wird ein **gemeinsames Netzwerk** für diese Container eingerichtet (Zeile 1 im Screenshot oben). Das passiert automatisch, weil wir [Docker Compose](https://docs.docker.com/compose/) zur *Orchestrierung* 🎻 mehrerer Container verwenden. Würden wir unsere Container einzeln verwalten mittels [docker](https://docs.docker.com/reference/cli/docker/), müssten wir auch das *Network* manuell anlegen.
 
 Was übrigens die Benamung der Container und des Netzwerks angeht: Wir verzichten innerhalb dieses Projekts auf spezifische Angaben dazu. Dann nämlich verwendet Docker ganz pragmatisch den Namen des Ordners, in dem du das Setup ausführst, in diesem Fall `redaxo-mit-docker`. Es folgt die Bezeichnung der Services, etwa `db` oder `redaxo`, und eine fortlaufende Zahl, hier ist es `1`.
 
@@ -204,9 +204,9 @@ An dieser Stelle ist unser Setup nun fast vollständig. Alle *Services* sind in 
 <a name="container-einrichtung"></a>
 ## Container: Einrichtung nach dem Start
 
-Oftmals müssen Services noch weiter eingerichtet werden, sobald ihr Container gestartet worden ist. Für diesen Zweck gibt es im `Dockerfile` die beiden Werkzeuge [`CMD`](https://docs.docker.com/engine/reference/builder/#cmd) und [`ENTRYPOINT`](https://docs.docker.com/engine/reference/builder/#entrypoint). Deren Anwendung und Unterschiede sind nicht ganz einfach zu verstehen, aber es reicht hier zu wissen, dass sie benutzt werden, um Kommandos oder Skripte **innerhalb des Containers** auszuführen, wenn diese starten.
+Oftmals müssen Services noch weiter eingerichtet werden, sobald ihr Container gestartet worden ist. Für diesen Zweck gibt es im `Dockerfile` die beiden Werkzeuge [`CMD`](https://docs.docker.com/reference/dockerfile/#cmd) und [`ENTRYPOINT`](https://docs.docker.com/reference/dockerfile/#entrypoint). Deren Anwendung und Unterschiede sind nicht ganz einfach zu verstehen, aber es reicht hier zu wissen, dass sie benutzt werden, um Kommandos oder Skripte **innerhalb des Containers** auszuführen, wenn diese starten.
 
-🍄 *Zum Verständnis: In deiner Konsole passiert jetzt nichts mehr. Die ist fertig, und der Cursor blinkt. Alle nachfolgenden Prozesse finden innerhalb der Container statt, und es wird später noch erkärt, wie du damit umgehst!*
+🍄 *Zum Verständnis: In deiner Konsole passiert jetzt nichts mehr. Die ist fertig, und der Cursor blinkt. Alle nachfolgenden Prozesse finden innerhalb der Container statt, und es wird später noch erklärt, wie du damit umgehst!*
 
 
 <a name="container-einrichtung-datenbank"></a>
@@ -218,7 +218,7 @@ Wir haben zwar jetzt einen MySQL-Dienst am Start, aber noch keine **Datenbank**.
 
 Welche **Environment-Variablen** benötigt werden und genutzt werden können, ist übrigens Sache der Images. Informationen dazu findest du jeweils im Docker Hub, für MySQL etwa hier: [https://hub.docker.com/_/mysql/](https://hub.docker.com/_/mysql/).
 
-Der MySQL-Dienst beginnt nun also, eine frische Datenbank `redaxo` einzurichten, und das kann 30–60 Sekunden dauern.
+Der MySQL-Dienst beginnt nun also, eine frische Datenbank `redaxo` einzurichten, und das dauert meist 15–30 Sekunden, auf langsamen Rechnern auch länger.
 
 &nbsp;
 
@@ -234,12 +234,12 @@ In der `docker-compose.yml` befinden sich einige **Environment-Variablen** für 
 Ohne zu viele Details anzubringen, passiert nun etwa folgendes — vorher tief Luft holen:
 
 1. Das von uns verwendete **Image mit der Demo-Website** nutzt keinen eigenen `ENTRYPOINT`, führt also keine Kommandos oder Skripte beim Start des Containers aus.
-2. Das Image benutzt als Basis das **REDAXO-Image** — Zeile 1 im [Dockerfile](https://github.com/FriendsOfREDAXO/docker-demos/blob/master/base/Dockerfile): `FROM friendsofredaxo/redaxo:5` —, und dieses nutzt als `ENTRYPOINT` ein Shell-Skript namens [`docker-entrypoint.sh`](https://github.com/FriendsOfREDAXO/docker-redaxo/blob/master/php7.4/apache/docker-entrypoint.sh). Dieses Skript wird nun ausgeführt.
+2. Das Image benutzt als Basis das **REDAXO-Image** — Zeile 1 im [Dockerfile](https://github.com/FriendsOfREDAXO/docker-demos/blob/main/images/base/Dockerfile): `FROM friendsofredaxo/redaxo:5` —, und dieses nutzt als `ENTRYPOINT` ein Shell-Skript namens [`docker-entrypoint.sh`](https://github.com/FriendsOfREDAXO/docker-redaxo/blob/main/source/docker-entrypoint.sh). Dieses Skript wird nun ausgeführt.
 3. Das Skript prüft als erstes, ob das Root-Verzeichnis des Webservers leer ist. Ist dies der Fall, wird **REDAXO hinein kopiert**.
-4. Anschließend prüft es in einer Schleife mit 5 Sekunden Abstand immer wieder, ob die **Datenbank fertig eingerichtet** ist.
+4. Anschließend prüft es in einer Schleife mit 5 Sekunden Abstand (maximal 10 Versuche), ob die **Datenbank fertig eingerichtet** ist. Gelingt die Verbindung nicht (etwa weil die Datenbank auf einem langsamen Rechner länger braucht), bricht das Setup ab. In dem Fall hilft es, die Container einfach erneut zu starten (`docker compose up -d`).
 5. Sobald die Datenbank bereit steht, wird **REDAXO installiert**. Mit Hilfe der Konsolen-Kommandos übrigens, die REDAXO seit 5.9 anbietet. 🤖
 6. Achtung, [Inception](https://de.wikipedia.org/wiki/Inception): Das Skript versucht nun, ein anderes Shell-Skript namens `custom-setup.sh` auszuführen, sofern dies vorhanden ist. In unserem Fall ist es das, denn das Image der Demo-Website (!) hat es beim Bauen an die richtige Stelle kopiert.
-7. Nun wird also [`custom-setup.sh`](https://github.com/FriendsOfREDAXO/docker-demos/blob/master/base/custom-setup.sh) ausgeführt, und das benutzt wiederum REDAXOs Konsolen-Kommandos, um das Basis-Demo-AddOn aus dem Installer zu laden, es zu installieren und schließlich **die Demo zu installieren**.
+7. Nun wird also [`custom-setup.sh`](https://github.com/FriendsOfREDAXO/docker-demos/blob/main/images/base/custom-setup.sh) ausgeführt, und das benutzt wiederum REDAXOs Konsolen-Kommandos, um das Basis-Demo-AddOn aus dem Installer zu laden, es zu installieren und schließlich **die Demo zu installieren**.
 8. Demo ist fertig, REDAXO ist fertig. Jetzt wird noch der **Apache gestartet** und…
 
 **BÄMM!** 🚀
@@ -247,6 +247,16 @@ Ohne zu viele Details anzubringen, passiert nun etwa folgendes — vorher tief L
 Vor dir steht, wenn alles gut gegangen ist, eine fertig eingerichtete Entwicklungsumgebung mit allem PiPaPo! Und während du gelesen hast, was alles passiert, hatte es genug Zeit, um wirklich zu passieren. Deshalb kannst du dir nun das Ergebnis im Browser anschauen:  
 
 **[http://localhost:20080](http://localhost:20080)**
+
+Die folgenden Dienste sind außerdem erreichbar:
+
+| Dienst | Adresse | Hinweis |
+| --- | --- | --- |
+| Website (HTTP) | [http://localhost:20080](http://localhost:20080) | |
+| Website (HTTPS) | [https://localhost:20443](https://localhost:20443) | Selbst signiertes Testzertifikat, der Browser zeigt eine Warnung |
+| REDAXO-Backend | [http://localhost:20080/redaxo/](http://localhost:20080/redaxo/) | Login: `admin` / `admin123` (siehe `docker-compose.yml`) |
+| phpMyAdmin | [http://localhost:28080](http://localhost:28080) | Anmeldung erfolgt automatisch |
+| Mailpit | [http://localhost:28025](http://localhost:28025) | Zeigt alle E-Mails, die REDAXO versendet |
 
 
 &nbsp;
@@ -259,7 +269,7 @@ Vor dir steht, wenn alles gut gegangen ist, eine fertig eingerichtete Entwicklun
 
 Docker bringt eine **grafische Benutzeroberfläche** mit, das Dashboard. Dort siehst du alle Container, kannst sie starten oder stoppen, kannst dir deren Logs ausgeben lassen — sehr praktisch! —, kannst Einstellungen vornehmen und diverse Details aufrufen.
 
-Die Dokumentation zum Dashboard findest du hier: [Windows](https://docs.docker.com/docker-for-windows/dashboard/), [Mac](https://docs.docker.com/docker-for-mac/dashboard/).
+Die Dokumentation zum Dashboard findest du hier: [Docker Desktop](https://docs.docker.com/desktop/use-desktop/).
 
 🍄 *Zum Verständnis: Wir haben weiter oben, als die Container erstmalig gestartet sind, die Logs nicht weiter verfolgt. Zukünftig solltest du das tun, denn die wichtigen Dinge passieren oftmals im Container. Das Dashboard ist ein praktisches Werkzeug.*
 
@@ -272,7 +282,7 @@ Die Dokumentation zum Dashboard findest du hier: [Windows](https://docs.docker.c
 <a name="konsole-up"></a>
 ### Container starten (`up`)
 
-	$ docker-compose up -d
+	$ docker compose up -d
 
 Das `-d` (*detached mode*) ermöglicht, dass deine Container im Hintergrund laufen und nicht stoppen, wenn dein Konsolenprozess beendet wird.
 
@@ -284,17 +294,17 @@ Zu beachten ist allerdings, dass `up` nicht prüft, ob es Updates im Docker Hub 
 <a name="konsole-stop"></a>
 ### Container stoppen (`stop`)
 
-	$ docker-compose stop
+	$ docker compose stop
 
-Stoppt die Container, so dass sie keine weiteren Systemressourcen benötigten. Sie behalten ihren aktuellen Zustand bei und laufen nahtlos weiter, wenn sie wieder (mittels `up`) gestartet werden.
+Stoppt die Container, so dass sie keine weiteren Systemressourcen benötigen. Sie behalten ihren aktuellen Zustand bei und laufen nahtlos weiter, wenn sie wieder (mittels `up`) gestartet werden.
 
 
 <a name="konsole-down"></a>
 ### Container stoppen und verwerfen (`down`)
 
-	$ docker-compose down
+	$ docker compose down
 
-Beachte, dass dabei Daten verloren gehen, sofern sie nicht mit deinem Rechner synchronisiert werden! Synchronisiert werden in unserem Setup REDAXO im `html`-Ordner und die Datenbank im `db`-Ordner, diese Daten bleiben also dauerhaft erhalten. Solche Ordner nennt Docker übrigens *[bind mounts](https://docs.docker.com/storage/bind-mounts/)*.
+Beachte, dass dabei Daten verloren gehen, sofern sie nicht mit deinem Rechner synchronisiert werden! Synchronisiert werden in unserem Setup REDAXO im `html`-Ordner und die Datenbank im `db`-Ordner, diese Daten bleiben also dauerhaft erhalten. Solche Ordner nennt Docker übrigens *[bind mounts](https://docs.docker.com/engine/storage/bind-mounts/)*.
 
 Das Kommando `down` benötigst du in der Praxis eher selten, und du solltest es dir lieber *nicht* als Gegenteil von `up` merken, sondern stattdessen `stop` verwenden!
 
@@ -302,23 +312,27 @@ Das Kommando `down` benötigst du in der Praxis eher selten, und du solltest es 
 <a name="konsole-pull"></a>
 ### Updates holen (`pull`)
 
-	$ docker-compose pull
+	$ docker compose pull
 
 Aktualisiert die Images für alle Services innerhalb der `docker-compose.yml`.
 
-Leider werden Images im `Dockerfile` nicht beachtet. Das bedeutet für uns, dass das **Image mit der Demo-Website** nicht aktualisiert wird. Das müssen wir manuell erledigen, in diesem Fall nicht mittels `docker-compose`, sondern mittels `docker`:
+Leider werden Images, die im `Dockerfile` per `FROM` angegeben sind, dabei nicht beachtet. Das bedeutet für uns, dass das **Image mit der Demo-Website** nicht aktualisiert wird. Das erledigst du beim Bauen mit der Option `--pull`:
 
-	$ docker pull friendsofredaxo/demo:base
+	$ docker compose build --pull
 
-Es kommt aber noch hinzu, dass damit nicht automatisch auch das **REDAXO-Image** aktualisiert wird, auf das die Demo aufsetzt. Auch das müssen wir manuell pullen:
+Das holt die aktuelle Version von `friendsofredaxo/demo:base` und baut unser Image neu. Das REDAXO-Image, auf dem die Demo aufsetzt, musst du nicht separat pullen: Es steckt bereits im Demo-Image.
 
-	$ docker pull friendsofredaxo/redaxo:5
-	
+Anschließend startest du die Container neu, damit sie das neue Image verwenden:
+
+	$ docker compose up -d
+
+🍄 *Zum Verständnis: Ein neues Image aktualisiert nicht das REDAXO in deinem `html`-Ordner! REDAXO wird nur dann installiert, wenn der Webroot leer ist (siehe [Spezialwissen](#spezialwissen)). Ein neues Image bringt also die aktualisierte Serverumgebung (PHP, Apache, Extensions) mit, REDAXO selbst aktualisierst du wie gewohnt im Backend.*
+
 
 <a name="konsole-build"></a>
 ### Images bauen (`build`)
 
-	$ docker-compose build
+	$ docker compose build
 
 Wenn du Anpassungen an einem Image vornimmst, konkret also, wenn du das `Dockerfile` oder Dateien innerhalb des Build-Ordners änderst, musst du das Image neu bauen, damit die Änderungen wirksam werden.
 
@@ -326,9 +340,9 @@ Wenn du Anpassungen an einem Image vornimmst, konkret also, wenn du das `Dockerf
 <a name="konsole-exec"></a>
 ### Kommandos im Container ausführen (`exec`)
 
-	$ docker-compose exec redaxo /bin/bash
+	$ docker compose exec redaxo /bin/bash
 
-Dieses Zeile öffnet eine Bash Shell im `redaxo`-Container. Du kannst mittels `exec` auch andere Kommandos ausführen, aber die Shell ist das, was du vermutlich sehr häufig benötigen wirst, um z. B. REDAXO über die Konsole zu bedienen.
+Diese Zeile öffnet eine Bash Shell im `redaxo`-Container. Du kannst mittels `exec` auch andere Kommandos ausführen, aber die Shell ist das, was du vermutlich sehr häufig benötigen wirst, um z. B. REDAXO über die Konsole zu bedienen.
 
 
 <a name="konsole-prune"></a>
@@ -336,7 +350,7 @@ Dieses Zeile öffnet eine Bash Shell im `redaxo`-Container. Du kannst mittels `e
 
 	$ docker system prune
 
-Docker benötigt viel Platz. Im Laufe der Zeit können sich einige Images oder vergessene Container auf deinem Rechner ansammeln, die nicht mehr benötigt werden. Dieses Kommando löscht alle Daten, die keinem Container mehr zugeordnet sind, und du kannst es bedenkenlos ausführen, um Platz zu schaffen.
+Docker benötigt viel Platz. Im Laufe der Zeit können sich einige Images oder vergessene Container auf deinem Rechner ansammeln, die nicht mehr benötigt werden. Dieses Kommando löscht alle gestoppten Container, nicht verwendete Netzwerke und »dangling« Images (Images ohne Namen/Tag). Beachte, dass dazu auch Container gehören, die du mit `stop` bewusst angehalten hast: Sie müssen beim nächsten `up` neu erstellt werden. Deine synchronisierten Daten (`html`- und `db`-Ordner) bleiben dabei erhalten. Mit `docker system prune -a` werden zusätzlich alle Images gelöscht, die von keinem Container verwendet werden, was einen erneuten Download zur Folge hat.
 
 
 &nbsp;
@@ -352,7 +366,7 @@ Sobald du dieses Setup erstmalig gestartet hast, wirst du zwei neue Ordner `db` 
 <a name="speichern-und-versionieren-bind-mounts"></a>
 ### *Bind Mounts:* Synchronisierte Daten
 
-Diese Ordner werden von Docker angelegt, weil wir in der `docker-compose.yml` sogenannte *[bind mounts](https://docs.docker.com/storage/bind-mounts/)* definieren, um Daten vom Host-System (dein Computer) in die Container zu *mounten*. Das bedeutet, dass die Inhalte dieser Ordner mit denen innerhalb der Container **synchronisiert** werden: Sobald Änderungen passieren, egal ob lokal oder im Container, werden diese unmittelbar an die jeweils andere Stelle durchgegeben.
+Diese Ordner werden von Docker angelegt, weil wir in der `docker-compose.yml` sogenannte *[bind mounts](https://docs.docker.com/engine/storage/bind-mounts/)* definieren, um Daten vom Host-System (dein Computer) in die Container zu *mounten*. Das bedeutet, dass die Inhalte dieser Ordner mit denen innerhalb der Container **synchronisiert** werden: Sobald Änderungen passieren, egal ob lokal oder im Container, werden diese unmittelbar an die jeweils andere Stelle durchgegeben.
 
 Wir verwenden den `db`-Ordner, um darin die **Datenbank** zu speichern. Wir *persistieren* damit die Datenbank auf dem Host-System, halten sie also dauerhaft vor, auch wenn die Container mal entfernt werden sollten.
 
@@ -381,6 +395,7 @@ Als Ergebnis, um das nochmal zu sagen, hast du ein Projekt-Repository, in dem al
 ## 🦊 Spezialwissen!
 
 Eine Sache, die sehr relevant für deine Praxis ist, und die aber vielleicht nicht immer eindeutig vermittelt wird: Wenn du einen Container auf Basis des REDAXO-Images startest, wird REDAXO nur dann automatisch im Webroot abgelegt und installiert, wenn der Webroot leer ist! Ist er nicht leer, bleibt dessen Inhalt unangetastet und wird nicht etwa mit REDAXO überschrieben.  
+Umgekehrt gilt: Schlägt die automatische Installation fehl (etwa weil die Datenbank nicht rechtzeitig bereit war), räumt das Setup den Webroot wieder auf, damit beim nächsten Start nicht ein halb installiertes REDAXO zurückbleibt. Ein erneuter Start (`docker compose up -d`) wiederholt die Installation dann.  
 
 Unsere REDAXO-Images haben also zwei wichtige Funktionen:
 
@@ -396,7 +411,7 @@ Punkt 1 ist dabei der wichtigere von beiden, denn was wir eigentlich wollen, ist
 <a name="konfiguration"></a>
 ## Konfiguration anpassen
 
-Ein paar Informationen darüber, wie du die Konfiguration deines Setups anpassen kannst. Beachte, dass du nach jeder Änderung neu bauen (`docker-compose build`) und die Container neustarten (`docker-compose up -d`) musst, damit die Änderungen wirksam werden.
+Ein paar Informationen darüber, wie du die Konfiguration deines Setups anpassen kannst. Beachte, dass du nach jeder Änderung neu bauen (`docker compose build`) und die Container neustarten (`docker compose up -d`) musst, damit die Änderungen wirksam werden. Beides geht auch in einem Schritt: `docker compose up -d --build`.
 
 
 <a name="konfiguration-php"></a>
@@ -421,34 +436,22 @@ Für eine Entwicklungsumgebung bietet sich übrigens an, die normalen REDAXO-Ima
 Der passende Ort für die Apache-Konfiguration ist wieder das [`Dockerfile`](https://github.com/FriendsOfREDAXO/redaxo-mit-docker/blob/main/docker/redaxo/Dockerfile). Dort wird bereits eine `apache.conf`-Datei verwendet, um die Standardkonfiguration zu ergänzen. Die Datei kannst du für eigene Zwecke anpassen.
 
 
-<a name="konfiguration-nginx"></a>
-### NGINX statt Apache nutzen
-
-__Update 29.12.2023: FPM-Images werden aktuell nicht mehr angeboten, weil der Pflegeaufwand innerhalb der Community zu aufwändig war. Der nachfolgende Abschnitt ist deshalb nicht mehr gültig.__
-
-Um auf NGINX zu wechseln, musst du ein anderes Image verwenden, denn die [Demos](https://hub.docker.com/r/friendsofredaxo/demo) werden nur mit Apache angeboten. Das normale [REDAXO-Image](https://hub.docker.com/r/friendsofredaxo/redaxo) jedoch kommt in verschiedenen Varianten, und du benötigst die FPM-Variante.
-
-Anders als Apache läuft NGINX nicht mit im REDAXO-Container, sondern wird als separater Container gestartet. Die Konfiguration wird üblicherweise in Form einer `nginx.conf`-Datei übergeben.
-
-🧁 Ein passendes Rezept für dieses Setup mit einer auf REDAXO ausgerichteten NGINX-Konfiguration findest du hier: [REDAXO (FPM) + NGINX + MariaDB](https://github.com/FriendsOfREDAXO/docker-redaxo/tree/master/recipes/nginx-mariadb)
-
-
 <a name="konfiguration-mariadb"></a>
 ### MariaDB statt MySQL nutzen
 
-Die Datenbank läuft im eigenständigen Container. Um auf MariaDB zu wechseln, musst du deshalb lediglich deine [`docker-compose.yml`](https://github.com/FriendsOfREDAXO/redaxo-mit-docker/blob/main/docker-compose.yml) anpassen und beispielsweise `image: mariadb:10` verwenden.
+Die Datenbank läuft im eigenständigen Container. Um auf MariaDB zu wechseln, musst du deshalb lediglich deine [`docker-compose.yml`](https://github.com/FriendsOfREDAXO/redaxo-mit-docker/blob/main/docker-compose.yml) anpassen und beispielsweise `image: mariadb:11.8` verwenden.
 
-🧁 Ein passendes Rezept für dieses Setup findest du hier: [REDAXO + Apache + MariaDB](https://github.com/FriendsOfREDAXO/docker-redaxo/tree/master/recipes/apache-mariadb)
+🧁 Ein passendes Rezept für dieses Setup findest du hier: [REDAXO + Apache + MariaDB](https://github.com/FriendsOfREDAXO/docker-redaxo/tree/main/recipes/apache-mariadb)
 
 
 <a name="konfiguration-dienste-deaktivieren"></a>
 ### Nicht benötigte Dienste deaktivieren
 
-Um keine unnötigen Resourcen zu verbrauchen, kannst du alle Dienste, die du nicht benötigst, aus dem Setup entfernen oder auskommentieren. Das betrifft einmal die Datei [`docker-compose.yml`](https://github.com/FriendsOfREDAXO/redaxo-mit-docker/blob/main/docker-compose.yml), in der etwa PhpMyAdmin, Mailpit und Blackfire als Container gestartet werden. Und es betrifft das [`Dockerfile`](https://github.com/FriendsOfREDAXO/redaxo-mit-docker/blob/main/docker/redaxo/Dockerfile), in dem unter anderem ein SSL-Testzertifikat generiert wird, Apache-Module aktiviert und Extensions installiert werden oder Blackfire und Composer installiert werden. Die jeweils zugehörigen Dateien im Docker-Verzeichnis können auch entfernt werden.
+Um keine unnötigen Ressourcen zu verbrauchen, kannst du alle Dienste, die du nicht benötigst, aus dem Setup entfernen oder auskommentieren. Das betrifft einmal die Datei [`docker-compose.yml`](https://github.com/FriendsOfREDAXO/redaxo-mit-docker/blob/main/docker-compose.yml), in der etwa PhpMyAdmin, Mailpit und Blackfire als Container gestartet werden. Und es betrifft das [`Dockerfile`](https://github.com/FriendsOfREDAXO/redaxo-mit-docker/blob/main/docker/redaxo/Dockerfile), in dem unter anderem ein SSL-Testzertifikat generiert wird, Apache-Module aktiviert werden, msmtp (zum Mailversand) installiert und Blackfire eingerichtet wird. Die jeweils zugehörigen Dateien im Docker-Verzeichnis können auch entfernt werden.
 
 Falls du keinen der Dienste benötigst, gibt es übrigens auch keinen Grund mehr, ein `Dockerfile` zu verwenden, um damit lokal ein Image zu bauen. Dann reicht es aus, innerhalb der `docker-compose.yml` ein REDAXO-Image aus dem Docker Hub anzugeben, das bereits fertig gebaut vorliegt und nur noch als Container gestartet werden muss.
 
-🧁 Ein passendes Rezept für dieses Setup findest du hier: [REDAXO + Apache + MySQL](https://github.com/FriendsOfREDAXO/docker-redaxo/tree/master/recipes/apache-mysql)
+🧁 Ein passendes Rezept für dieses Setup findest du hier: [REDAXO + Apache + MySQL](https://github.com/FriendsOfREDAXO/docker-redaxo/tree/main/recipes/apache-mysql)
 
 
 &nbsp;
@@ -459,16 +462,16 @@ Falls du keinen der Dienste benötigst, gibt es übrigens auch keinen Grund mehr
 
 #### Dokumentation:
 
-* Dokumentation: [Overview](https://docs.docker.com/engine/docker-overview/), [Glossary](https://docs.docker.com/glossary/)
-* Docker Desktop: [Windows](https://docs.docker.com/docker-for-windows/), [Mac](https://docs.docker.com/docker-for-mac/)
-* `docker` [CLI](https://docs.docker.com/engine/reference/commandline/cli/)
-* `docker-compose` [CLI](https://docs.docker.com/compose/reference/overview/)
-* `DOCKERFILE` [Reference](https://docs.docker.com/engine/reference/builder/)
-* `docker-compose.yml` [Reference](https://docs.docker.com/compose/compose-file/)
+* Dokumentation: [Docker Docs](https://docs.docker.com/)
+* Docker Desktop: [Windows](https://docs.docker.com/desktop/setup/install/windows-install/), [Mac](https://docs.docker.com/desktop/setup/install/mac-install/)
+* `docker` [CLI](https://docs.docker.com/reference/cli/docker/)
+* `docker compose` [CLI](https://docs.docker.com/reference/cli/docker/compose/)
+* `DOCKERFILE` [Reference](https://docs.docker.com/reference/dockerfile/)
+* `docker-compose.yml` [Reference](https://docs.docker.com/reference/compose-file/)
 
 #### REDAXO-Images:
 
-* REDAXO: [Hub](https://hub.docker.com/r/friendsofredaxo/redaxo), [Git](https://github.com/FriendsOfREDAXO/docker-redaxo), [Recipes](https://github.com/FriendsOfREDAXO/docker-redaxo/tree/master/recipes)
+* REDAXO: [Hub](https://hub.docker.com/r/friendsofredaxo/redaxo), [Git](https://github.com/FriendsOfREDAXO/docker-redaxo), [Recipes](https://github.com/FriendsOfREDAXO/docker-redaxo/tree/main/recipes)
 * Demos: [Hub](https://hub.docker.com/r/friendsofredaxo/demo), [Git](https://github.com/FriendsOfREDAXO/docker-demos)
 
 #### Nützliche Links:
@@ -498,7 +501,7 @@ Doch, das geht, allerdings musst du dann verschiedene Ports für deine Container
 
 Technische __Basis__ für alles ist [docker-redaxo](https://github.com/FriendsOfREDAXO/docker-redaxo), denn dort liegen die Baupläne für unsere REDAXO-Images, die im Docker Hub publiziert werden, und auf denen alle anderen Projekt aufbauen.
 
-Das Projekt [docker-demos](https://github.com/FriendsOfREDAXO/docker-demos) ergänzt die REDAXO-Images um die drei __Website-Demos__ (Base, Community, OnePage) und publiziert diese im Docker Hub. Ziel des Projekts ist, schnell ein fertig befülltes REDAXO starten zu können, um es vielleicht zu präsentieren oder daran Funktionen zu testen.
+Das Projekt [docker-demos](https://github.com/FriendsOfREDAXO/docker-demos) ergänzt die REDAXO-Images um die vier __Website-Demos__ (Base, Community, OnePage, Fullpage) und publiziert diese im Docker Hub. Ziel des Projekts ist, schnell ein fertig befülltes REDAXO starten zu können, um es vielleicht zu präsentieren oder daran Funktionen zu testen.
 
 Und das Projekt [redaxo-mit-docker](https://github.com/FriendsOfREDAXO/redaxo-mit-docker), in dem du gerade liest, ist eine **Anleitung** dafür, wie Docker grundsätzlich funktioniert, und wie die zuvor genannten Images mit zusätzlichen Tools und Funktionen erweitert werden können, um damit eine praktische **Entwicklungsumgebung** für REDAXO-Projekte zu schaffen.
 
