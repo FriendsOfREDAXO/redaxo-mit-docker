@@ -1,4 +1,3 @@
-version: "3"
 services:
 
   redaxo:
@@ -7,7 +6,7 @@ services:
       - 20080:80                            # web server will use port 20080 for http
       - 20443:443                           # web server will use port 20443 for https
     volumes:
-      - ./html:/var/www/html:cached         # webroot `/var/www/html` will be synced with your local folder `./html`
+      - ./html:/var/www/html                 # webroot `/var/www/html` will be synced with your local folder `./html`
     depends_on:
       - db
     environment:
@@ -15,7 +14,7 @@ services:
       REDAXO_SERVERNAME: REDAXO
       REDAXO_ERROR_EMAIL: mail@you.example
       REDAXO_LANG: de_de
-      REDAXO_TIMEZONE: Europe/London
+      REDAXO_TIMEZONE: Europe/Berlin
       REDAXO_DB_HOST: db                    # database container name
       REDAXO_DB_NAME: redaxo
       REDAXO_DB_LOGIN: redaxo
@@ -26,9 +25,8 @@ services:
 
   db:
     image: mysql:8
-    command: --mysql-native-password=ON
     volumes:
-      - ./db:/var/lib/mysql:cached          # database in `/var/lib/mysql` will be synced with your local folder `./db`
+      - ./db:/var/lib/mysql                 # database in `/var/lib/mysql` will be synced with your local folder `./db`
     environment:
       MYSQL_DATABASE: redaxo
       MYSQL_USER: redaxo
@@ -36,7 +34,7 @@ services:
       MYSQL_RANDOM_ROOT_PASSWORD: "yes"
 
   phpmyadmin:
-    image: phpmyadmin/phpmyadmin
+    image: phpmyadmin:5
     ports:
       - 28080:80
     depends_on:
